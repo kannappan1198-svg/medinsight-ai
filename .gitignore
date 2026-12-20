@@ -1,0 +1,20 @@
+﻿# Secrets
+.env
+*.key
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Vector store (may contain report text)
+chroma_db/
+
+# Uploads and temp files
+uploads/
+temp/
+
+# OS and IDE
+Thumbs.db
+.vscode/
