@@ -1,142 +1,115 @@
-# 🩺 MedScan AI — Multimodal Medical Report Analyzer
+# 🩺 MedInsight AI: Medical Report Analyzer
 
-> Upload a medical report (PDF/image/text) → Get a plain-English health summary + personalized exercise & lifestyle plan powered by Groq Vision LLM + RAG.
+A multimodal RAG system that reads health reports (PDF, image or typed values), extracts biomarkers, classifies their severity, and explains the results in plain language with lifestyle recommendations, grounded in WHO, ADA, AHA and KDIGO guidelines.
+
+> ⚠️ Educational project. Not a medical device and not medical advice.
 
 ---
 
-## 🏗️ Architecture
+## Problem
+
+Lab reports are full of numbers that patients can't interpret. Generic LLMs may guess or hallucinate medical advice. MedInsight AI combines **rule-based severity checks** with **guideline-grounded retrieval**, so explanations are traceable to published sources.
+
+## Architecture
 
 ```
-Input (PDF / Image / Manual Text)
-        ↓
-┌─────────────────────────────────┐
-│  Vision LLM (llama-3.2-11b)     │  ← Reads scanned images, PDFs
-│  Text LLM  (llama-3.3-70b)      │  ← Extracts & parses biomarkers
-└──────────────┬──────────────────┘
-               ↓
-      Structured Biomarkers JSON
-   {glucose, bp, cholesterol, ...}
-               ↓
-┌─────────────────────────────────┐
-│  RAG Engine (ChromaDB)          │  ← WHO/ADA/AHA guidelines
-│  Severity Classifier            │  ← Normal/Warning/Danger
-└──────────────┬──────────────────┘
-               ↓
-┌─────────────────────────────────┐
-│  Summary + Exercise Plan LLM    │  ← Personalized recommendations
-└──────────────┬──────────────────┘
-               ↓
-     FastAPI + HTML Frontend
-  [Dashboard] [Exercise Plan] [Tips]
+PDF / Image / Manual text
+          │
+          ▼
+┌────────────────────┐
+│ FastAPI (main.py)  │  /analyze/upload   /analyze/manual
+└─────────┬──────────┘
+          ▼
+┌────────────────────┐   Groq vision LLM extracts text/values
+│ Biomarker          │
+│ extraction         │
+└─────────┬──────────┘
+          ▼
+┌────────────────────┐   rule-based: Normal / Borderline / High / Critical
+│ Severity           │
+│ classification     │
+└─────────┬──────────┘
+          ▼
+┌────────────────────┐   ChromaDB retrieval over
+│ Guideline RAG      │ ◄ WHO / ADA / AHA / KDIGO
+└─────────┬──────────┘
+          ▼
+ LLM summary + lifestyle recommendations  ──►  Web UI (static/index.html)
 ```
 
-## 📁 Project Structure
+## Features
+
+| Feature | Details |
+|---|---|
+| Multimodal input | PDF, image, or manual text |
+| Biomarker extraction | Pulls values and units from the report |
+| Severity classification | Deterministic rules, not LLM guesses |
+| Guideline RAG | ChromaDB over WHO, ADA, AHA and KDIGO |
+| Explanations | Plain-language summary and lifestyle tips |
+| Deployment | Docker-ready FastAPI service |
+
+## Project Structure
 
 ```
-medical-report-analyzer/
-├── main.py                  # FastAPI app + endpoints
-├── requirements.txt
-├── .env.example
+medinsight-ai/
+├── main.py                # FastAPI app and endpoints
 ├── rag/
-│   ├── __init__.py
-│   ├── knowledge_base.py    # ChromaDB builder + retriever
-│   └── analyzer.py          # Full pipeline
-├── static/
-│   └── index.html           # Frontend UI
-├── chroma_db/               # Auto-created on first run
-└── uploads/                 # Temp uploads (auto-cleaned)
+│   ├── analyzer.py        # extraction, severity, LLM summary
+│   └── knowledge_base.py  # guideline ingestion and retrieval
+├── static/index.html      # web UI
+├── Dockerfile
+├── requirements.txt
+└── .env.example
 ```
 
-## ⚡ Setup & Run
+## API
 
-### 1. Clone & install dependencies
-```bash
-cd medical-report-analyzer
-pip install -r requirements.txt
-```
-
-### 2. Set your Groq API key
-```bash
-cp .env.example .env
-# Edit .env and paste your GROQ_API_KEY
-# Get free key at: https://console.groq.com
-```
-
-### 3. Run the server
-```bash
-uvicorn main:app --reload --port 8000
-```
-
-### 4. Open in browser
-```
-http://localhost:8000
-```
-
----
-
-## 🧪 Test Without a Real Report
-
-In the **"Enter Values Manually"** tab, paste:
-
-```
-Patient: Priya Sharma, Age 42, Female
-Fasting Glucose: 138 mg/dL
-Blood Pressure: 135/88 mmHg
-Total Cholesterol: 228 mg/dL
-LDL: 152 mg/dL
-HDL: 44 mg/dL
-Triglycerides: 192 mg/dL
-Hemoglobin: 11.4 g/dL
-Creatinine: 0.9 mg/dL
-BMI: 28.2
-```
-
----
-
-## 🔑 API Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/` | Frontend UI |
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/analyze/upload` | Analyze a PDF or image report |
+| POST | `/analyze/manual` | Analyze typed values |
 | GET | `/health` | Health check |
-| POST | `/analyze/upload` | Upload PDF or image |
-| POST | `/analyze/manual` | Manual text/values |
+| GET | `/` | Web UI |
 
----
+## Tech Stack
 
-## 🚀 Deploy to Hugging Face Spaces (Free)
+| Area | Tools |
+|---|---|
+| Backend | FastAPI, Python |
+| LLM and vision | Groq API |
+| Vector store | ChromaDB |
+| Frontend | HTML, JavaScript |
+| Packaging | Docker |
 
-1. Create a new Space → SDK: Docker
-2. Push this project folder
-3. Add `GROQ_API_KEY` in Space Secrets
-4. Add `Dockerfile`:
+## How to Run
 
-```dockerfile
-FROM python:3.11-slim
-WORKDIR /app
-COPY requirements.txt .
-RUN pip install -r requirements.txt
-COPY . .
-EXPOSE 7860
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "7860"]
+```bash
+git clone https://github.com/kannappan1198-svg/medinsight-ai.git
+cd medinsight-ai
+pip install -r requirements.txt
+
+cp .env.example .env          # Windows: copy .env.example .env
+# add your GROQ_API_KEY in .env
+
+uvicorn main:app --reload
 ```
 
----
+Open `http://127.0.0.1:8000`.
 
-## 🤝 Models Used
+**With Docker:**
 
-| Task | Model | Provider |
-|------|-------|----------|
-| Vision OCR | `llama-3.2-11b-vision-preview` | Groq (free) |
-| Text extraction | `llama-3.3-70b-versatile` | Groq (free) |
-| Summary + Plan | `llama-3.3-70b-versatile` | Groq (free) |
-| Embeddings | `all-MiniLM-L6-v2` | HuggingFace (local) |
-| Vector Store | ChromaDB | Local |
+```bash
+docker build -t medinsight-ai .
+docker run -p 8000:8000 --env-file .env medinsight-ai
+```
 
-## 📚 Knowledge Base Sources (RAG)
-- ADA 2024 Diabetes Guidelines
-- AHA/ACC 2023 Blood Pressure Guidelines  
-- ACC/AHA 2023 Cholesterol Guidelines
-- WHO BMI & Anemia Guidelines
-- KDIGO 2023 Kidney Function Guidelines
-- WHO Physical Activity Guidelines 2023
+## Roadmap
+
+- Gender-specific reference ranges
+- Action-execution layer (AWS Lambda and API Gateway)
+- AWS Bedrock Agents integration
+
+## Author
+
+**Kanna**, M.Tech AI & Data Science, SRMIST
+[GitHub](https://github.com/kannappan1198-svg)
